@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>House of Cinema — 11th July</title>
+<style>
+  :root{
+    --red: #E5231B;
+    --red-deep: #C81810;
+    --blue: #1B3A6B;
+    --blue-deep: #142C52;
+    --grey: #D9D9D9;
+    --paper: #F7F4EC;
+    --ink: #141414;
+    --gold: #F0A33C;
+    --gold-deep: #C97F1F;
+    --pink: #F2A9C4;
+  }
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+
+  html,body{
+    margin:0; padding:0;
+    width:100%; height:100%;
+    overflow:hidden;
+    background:var(--red);
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+  }
+
+  #stage{
+    position:relative;
+    width:100%;
+    height:100vh;
+    min-height:100vh;
+    background: var(--red);
+    overflow:hidden;
+  }
+
+  /* grain texture overlay */
+  #grain{
+    position:absolute; inset:0;
+    pointer-events:none;
+    z-index:50;
+    opacity:0.06;
+    background-image:
+      radial-gradient(circle at 20% 30%, #000 0.5px, transparent 0.5px),
+      radial-gradient(circle at 60% 70%, #000 0.5px, transparent 0.5px);
+    background-size: 3px 3px, 4px 4px;
+    mix-blend-mode: multiply;
+  }
+
+  /* ===================== REGISTER BUTTON ===================== */
+  #registerBtn{
+    position:absolute;
+    top: 20px;
+    right: 20px;
+    z-index: 200;
+    background: var(--gold);
+    color: var(--ink);
+    border: 2px solid var(--ink);
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 11px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 3px 3px 0 var(--ink);
+    opacity: 0;
+    transform: translateY(-14px) scale(0.85);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.2s ease;
+    pointer-events: none;
+  }
+  #registerBtn.show{
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+    transition: opacity 0.5s ease 0.3s, transform 0.5s cubic-bezier(.34,1.56,.64,1) 0.3s;
+  }
+  #registerBtn:active{
+    transform: translateY(2px) scale(0.97);
+    box-shadow: 1px 1px 0 var(--ink);
+  }
+  #registerBtn .dim-dot{
+    display:inline-block;
+    width:6px; height:6px;
+    border-radius:50%;
+    background: var(--red);
+    margin-right:7px;
+    vertical-align:middle;
+  }
+
+  /* ===================== INTRO / ENVELOPE LAYER ===================== */
+  #introLayer{
+    position:absolute; inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index: 100;
+    transition: opacity 0.6s ease;
+  }
+  #introLayer.fade-out{
+    opacity:0;
+    pointer-events:none;
+  }
+
+  #inviteText{
+    position:absolute;
+    top: 14%;
+    left:0; right:0;
+    text-align:center;
+    z-index: 30;
+    color: var(--paper);
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    font-size: clamp(15px, 4.4vw, 22px);
+    text-shadow: 0 2px 0 rgba(0,0,0,0.25);
+    animation: floatY 3.2s ease-in-out infinite;
+  }
+  #inviteText span{
+    display:block;
+    font-size: 0.6em;
+    letter-spacing: 0.32em;
+    margin-top: 6px;
+    opacity: 0.85;
+  }
+  @keyframes floatY{
+    0%,100%{ transform: translateY(0); }
+    50%{ transform: translateY(-6px); }
+  }
+
+  #envelopeWrap{
+    position:relative;
+    width: min(78vw, 320px);
+    aspect-ratio: 320/210;
+    cursor:pointer;
+    z-index: 20;
+    perspective: 800px;
+    transition: transform 0.5s cubic-bezier(.5,0,.3,1);
+  }
+  #envelopeWrap.opening{
+    transform: scale(1.04);
+  }
+
+  #envSvgBack, #envFlapFront, #envSvgFront{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+  }
+  #envFlapFront{
+    overflow: visible;
+    transform-style: preserve-3d;
+  }
+
+  .flap{
+    transform-box: fill-box;
+    transform-origin: 50% 0%;
+    transition: transform 1.05s cubic-bezier(.6,-0.15,.25,1.05);
+  }
+  #envelopeWrap.opening .flap{
+    transform: rotateX(178deg);
+  }
+
+  #tapLabel{
+    position:absolute;
+    bottom: -52px;
+    left:0; right:0;
+    text-align:center;
+    color: var(--paper);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.3em;
+    text-transform:uppercase;
+  }
+  #tapLabel::after{
+    content:'';
+    display:block;
+    width:34px; height:34px;
+    margin: 10px auto 0;
+    border-radius:50%;
+    border: 2px solid var(--paper);
+    background: transparent;
+  }
+  #tapLabel .open-word{
+    position:relative;
+  }
+
+  /* pulsing open badge centered on envelope */
+  #openBadge{
+    position:absolute;
+    top:50%; left:50%;
+    transform: translate(-50%,-50%);
+    width: 64px; height:64px;
+    border-radius:50%;
+    background: var(--gold);
+    border: 2px solid var(--ink);
+    display:flex; align-items:center; justify-content:center;
+    color: var(--ink);
+    font-weight:800;
+    font-size:11px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    z-index:25;
+    box-shadow: 0 0 0 0 rgba(240,163,60,0.6);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse{
+    0%{ box-shadow: 0 0 0 0 rgba(240,163,60,0.55); }
+    70%{ box-shadow: 0 0 0 14px rgba(240,163,60,0); }
+    100%{ box-shadow: 0 0 0 0 rgba(240,163,60,0); }
+  }
+  #envelopeWrap.opening #openBadge{
+    opacity:0;
+    transform: translate(-50%,-50%) scale(0.5);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+
+  /* ===================== POSTER LAYER (burst elements) ===================== */
+  #posterLayer{
+    position:absolute; inset:0;
+    z-index: 10;
+  }
+  .piece{
+    position:absolute;
+    opacity:0;
+    will-change: transform, opacity;
+    filter: drop-shadow(0 6px 10px rgba(0,0,0,0.28));
+  }
+  .piece.burst{
+    animation: burstIn 0.85s cubic-bezier(.2,.9,.25,1.3) forwards;
+  }
+  @keyframes burstIn{
+    0%{
+      opacity:0;
+      transform: translate(var(--fromX,0), var(--fromY,40px)) scale(0.4) rotate(var(--fromR, 0deg));
+    }
+    60%{
+      opacity:1;
+      transform: translate(calc(var(--toX) * 1.06), calc(var(--toY) * 0.94)) scale(1.06) rotate(var(--toR));
+    }
+    100%{
+      opacity:1;
+      transform: translate(var(--toX), var(--toY)) scale(1) rotate(var(--toR));
+    }
+  }
+  .piece.settled{
+    animation: none !important;
+    opacity:1;
+    transform: translate(var(--toX), var(--toY)) rotate(var(--toR));
+  }
+  .piece .bob{
+    animation: bobFloat 5s ease-in-out infinite;
+  }
+  @keyframes bobFloat{
+    0%,100%{ transform: translateY(0) rotate(0deg); }
+    50%{ transform: translateY(-4px) rotate(0.6deg); }
+  }
+
+  /* card stack base layer (the "11TH JULY" sheets), drawn before burst pieces */
+  #cardStack{
+    position:absolute;
+    left:50%;
+    top: 18%;
+    width: min(86vw, 380px);
+    transform: translateX(-50%);
+  }
+  .cardSheet{
+    position:absolute;
+    left:0; top:0;
+    width:100%;
+    background: var(--paper);
+    box-shadow: 0 8px 18px rgba(0,0,0,0.35);
+    opacity:0;
+  }
+
+  #envelopeBottom{
+    position:absolute;
+    left:50%;
+    bottom: 6%;
+    width: min(94vw, 420px);
+    transform: translateX(-50%);
+    z-index: 12;
+    opacity:0;
+  }
+  #envelopeBottom.show{
+    opacity:1;
+    transition: opacity 0.5s ease 0.15s;
+  }
+
+  .label-card{
+    position:absolute;
+    left:50%; top:50%;
+    transform: translate(-50%,-50%) rotate(-2deg);
+    z-index:11;
+    text-align:center;
+    pointer-events:none;
+  }
+
+  /* footer micro copy */
+  #footerNote{
+    position:absolute;
+    bottom: 10px;
+    left:0; right:0;
+    text-align:center;
+    color: rgba(247,244,236,0.75);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    z-index: 60;
+    opacity:0;
+    transition: opacity 0.6s ease 1.4s;
+  }
+  #footerNote.show{ opacity:1; }
+
+</style>
+</head>
+<body>
+
+<div id="stage">
+
+  <!-- REGISTER BUTTON (top right, present throughout) -->
+  <button id="registerBtn" type="button" aria-label="Register for House of Cinema">
+    <span class="dim-dot"></span>REGISTER
+  </button>
+
+  <!-- POSTER LAYER: cards + burst pieces, hidden until envelope opens -->
+  <div id="posterLayer">
+
+    <!-- stacked 11TH JULY sheets -->
+    <div id="cardStack"></div>
+
+    <!-- envelope bottom (the V shape staying behind, visible after open) -->
+    <svg id="envelopeBottom" viewBox="0 0 420 260" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="0,0 420,0 420,40 210,260 0,40" fill="var(--blue)"/>
+      <polygon points="0,0 420,0 210,150 0,0" fill="var(--blue)"/>
+      <polygon points="210,150 420,0 210,260 0,40" fill="var(--grey)"/>
+      <polygon points="0,0 210,150 0,40" fill="var(--blue-deep)" opacity="0.5"/>
+      <polygon points="420,0 210,150 420,40" fill="var(--blue-deep)" opacity="0.35"/>
+    </svg>
+
+  </div>
+
+  <!-- INTRO LAYER: closed envelope + invite text -->
+  <div id="introLayer">
+    <div id="inviteText">YOU ARE INVITED<span>House of Cinema · 11th July</span></div>
+
+    <div id="envelopeWrap">
+      <!-- envelope back (pocket) -->
+      <svg id="envSvgBack" viewBox="0 0 320 210" xmlns="http://www.w3.org/2000/svg">
+        <rect x="0" y="0" width="320" height="210" rx="4" fill="var(--blue)"/>
+        <polygon points="0,0 320,0 160,120" fill="var(--blue-deep)" opacity="0.0"/>
+        <polygon points="0,210 320,210 160,90" fill="var(--grey)"/>
+        <polygon points="0,0 0,210 160,90" fill="var(--blue-deep)" opacity="0.45"/>
+        <polygon points="320,0 320,210 160,90" fill="var(--blue-deep)" opacity="0.3"/>
+      </svg>
+
+      <!-- flap (front triangle), animates open -->
+      <svg id="envFlapFront" viewBox="0 0 320 210" xmlns="http://www.w3.org/2000/svg" style="overflow:visible;">
+        <polygon class="flap" points="0,0 320,0 160,118" fill="var(--blue)"/>
+      </svg>
+
+      <div id="openBadge">TAP<br>TO<br>OPEN</div>
+    </div>
+
+    <div id="tapLabel"></div>
+  </div>
+
+  <div id="footerNote">Bangalore · All night · Invite only</div>
+
+  <div id="grain"></div>
+</div>
+
+<script>
+(function(){
+
+  var introLayer = document.getElementById('introLayer');
+  var envelopeWrap = document.getElementById('envelopeWrap');
+  var posterLayer = document.getElementById('posterLayer');
+  var registerBtn = document.getElementById('registerBtn');
+  var envelopeBottom = document.getElementById('envelopeBottom');
+  var footerNote = document.getElementById('footerNote');
+  var cardStack = document.getElementById('cardStack');
+  var opened = false;
+
+  /* ---------- Build the three stacked "11TH JULY" cards with line-art figures ---------- */
+
+  function lineArtFigures(seed){
+    // returns SVG inner markup for a pair of dancing line-art figures, varied by seed
+    // hand-drawn-ish strokes using simple paths
+    var variants = [
+      // seed 0: leaning duo + dipping pair (matches top card roughly)
+      '<g stroke="#141414" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M70 95 q10 -22 26 -24 q-2 14 10 18 q14 4 18 -6"/>' + // hair/head figure A
+        '<circle cx="74" cy="86" r="9" fill="#141414"/>' +
+        '<path d="M74 95 q4 18 -2 34"/>' +
+        '<path d="M72 100 q-14 6 -22 18"/>' +
+        '<path d="M82 100 q16 2 22 14"/>' +
+        '<path d="M72 129 q-4 14 -14 18"/>' +
+        '<path d="M76 129 q6 12 2 22"/>' +
+        '<ellipse cx="56" cy="150" rx="7" ry="4" fill="#141414"/>' +
+
+        '<path d="M118 88 q8 -20 24 -22 q0 12 12 16 q12 4 16 -6"/>' +
+        '<circle cx="122" cy="80" r="9" fill="#141414"/>' +
+        '<path d="M122 89 q2 18 -4 32"/>' +
+        '<path d="M120 95 q-12 10 -16 24"/>' +
+        '<path d="M130 95 q14 0 20 12"/>' +
+        '<path d="M118 121 q-2 14 -10 20"/>' +
+        '<path d="M122 121 q8 10 6 20"/>' +
+        '<ellipse cx="106" cy="143" rx="7" ry="4" fill="#141414"/>' +
+
+        '<path d="M205 70 q4 -26 26 -28 q22 -2 30 14 q-10 30 6 50 q4 14 30 16 q22 0 36 -22"/>' +
+        '<circle cx="222" cy="62" r="11" fill="#fff" stroke="#141414" stroke-width="3"/>' +
+        '<path d="M213 56 q-2 -10 8 -14 M231 56 q4 -10 -4 -16"/>' +
+        '<path d="M222 73 q-2 24 8 42"/>' +
+        '<path d="M214 86 q-18 8 -22 26"/>' +
+        '<path d="M232 86 q22 4 30 -4"/>' +
+        '<path d="M222 118 q-6 18 -18 22"/>' +
+        '<path d="M228 118 q10 16 4 26"/>' +
+        '<ellipse cx="198" cy="148" rx="8" ry="4.5" fill="#141414"/>' +
+      '</g>',
+
+      // seed 1: lower duo grappling/dancing low
+      '<g stroke="#141414" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M60 60 q6 -20 24 -22 q0 12 12 16 q12 2 16 -8"/>' +
+        '<circle cx="66" cy="52" r="9" fill="#141414"/>' +
+        '<path d="M66 61 q6 16 0 30"/>' +
+        '<path d="M62 68 q-16 6 -22 22"/>' +
+        '<path d="M72 68 q18 2 24 16"/>' +
+        '<path d="M62 92 q-4 16 -16 20"/>' +
+        '<path d="M68 92 q10 14 6 24"/>' +
+        '<ellipse cx="44" cy="120" rx="7" ry="4" fill="#141414"/>' +
+
+        '<path d="M118 50 q10 -18 28 -18 q-2 12 10 16 q14 2 18 -8"/>' +
+        '<circle cx="124" cy="42" r="9" fill="#141414"/>' +
+        '<path d="M124 51 q4 16 -4 30"/>' +
+        '<path d="M118 60 q-18 10 -20 26"/>' +
+        '<path d="M132 60 q20 -4 28 8"/>' +
+        '<path d="M116 84 q-2 16 -12 22"/>' +
+        '<path d="M124 84 q10 12 6 22"/>' +
+        '<ellipse cx="100" cy="112" rx="7" ry="4" fill="#141414"/>' +
+
+        '<path d="M30 160 q20 6 34 -2"/>' +
+        '<circle cx="22" cy="158" r="6" fill="#141414"/>' +
+      '</g>',
+
+      // seed 2: three-figure cluster with flowing-hair character on right (matches third card)
+      '<g stroke="#141414" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+        '<path d="M60 110 q8 -20 26 -22 q-2 12 10 16 q12 4 16 -6"/>' +
+        '<circle cx="65" cy="101" r="9" fill="#141414"/>' +
+        '<path d="M65 110 q4 16 -2 30"/>' +
+        '<path d="M62 116 q-14 8 -20 22"/>' +
+        '<path d="M72 116 q16 0 22 12"/>' +
+        '<path d="M62 142 q-2 14 -12 18"/>' +
+        '<path d="M68 142 q8 12 4 22"/>' +
+        '<ellipse cx="46" cy="170" rx="7" ry="4" fill="#141414"/>' +
+
+        '<path d="M112 100 q8 -20 26 -22 q-2 12 10 16 q14 4 18 -8"/>' +
+        '<circle cx="117" cy="91" r="9" fill="#141414"/>' +
+        '<path d="M117 100 q4 16 -2 30"/>' +
+        '<path d="M112 108 q-14 10 -18 24"/>' +
+        '<path d="M124 108 q18 -2 26 10"/>' +
+        '<path d="M112 134 q-2 14 -12 18"/>' +
+        '<path d="M120 134 q10 12 6 22"/>' +
+        '<ellipse cx="96" cy="162" rx="7" ry="4" fill="#141414"/>' +
+
+        '<path d="M200 84 q4 -26 26 -28 q22 -2 30 14 q-8 28 6 48 q4 14 28 16 q22 0 34 -20"/>' +
+        '<circle cx="216" cy="76" r="11" fill="#fff" stroke="#141414" stroke-width="3"/>' +
+        '<path d="M207 70 q-2 -10 8 -14 M225 70 q4 -10 -4 -16"/>' +
+        '<path d="M216 87 q-2 22 8 38"/>' +
+        '<path d="M208 100 q-16 6 -20 22"/>' +
+        '<path d="M226 100 q20 4 28 -4"/>' +
+        '<path d="M216 130 q-6 16 -16 20"/>' +
+        '<path d="M222 130 q10 14 4 24"/>' +
+        '<ellipse cx="194" cy="158" rx="8" ry="4.5" fill="#141414"/>' +
+      '</g>'
+    ];
+    return variants[seed];
+  }
+
+  function buildCard(rotDeg, topPx, zIndex, headlineFirst, figureSeed, heightPx){
+    var div = document.createElement('div');
+    div.className = 'cardSheet';
+    div.style.top = topPx + 'px';
+    div.style.zIndex = zIndex;
+    div.style.transform = 'rotate(' + rotDeg + 'deg)';
+    div.style.borderRadius = '2px';
+    var h = heightPx || 230;
+    div.innerHTML =
+      '<svg viewBox="0 0 320 ' + h + '" width="100%" style="display:block;">' +
+        '<rect x="0" y="0" width="320" height="' + h + '" fill="var(--paper)"/>' +
+        (headlineFirst ?
+          '<text x="160" y="40" text-anchor="middle" font-family=\'Arial Black, Helvetica, sans-serif\' font-weight="900" font-size="34" letter-spacing="1" fill="#141414">11TH JULY</text>'
+          : '') +
+        '<g transform="translate(0,' + (headlineFirst ? 50 : 10) + ')">' + lineArtFigures(figureSeed) + '</g>' +
+      '</svg>';
+    return div;
+  }
+
+  // three sheets, fanned like the source: back sheet rotated left, mid rotated right, front centered-ish
+  cardStack.appendChild(buildCard(-3.2, 10, 1, false, 1, 200));
+  cardStack.appendChild(buildCard(2.6, 0, 2, true, 0, 230));
+  var frontCard = buildCard(-1.4, 70, 3, true, 2, 220);
+  cardStack.appendChild(frontCard);
+
+  function fadeInCards(){
+    var sheets = cardStack.querySelectorAll('.cardSheet');
+    sheets.forEach(function(s, i){
+      s.style.transition = 'opacity 0.5s ease, transform 0.6s cubic-bezier(.3,.9,.3,1.2)';
+      setTimeout(function(){
+        s.style.opacity = '1';
+      }, 120 + i * 140);
+    });
+  }
+
+  /* ---------- Burst pieces (the collage elements flying out) ---------- */
+  // Each piece defined with: html (svg string), start pos offset (fromX/fromY/fromR),
+  // end pos (toX/toY as px from center anchor), rotation, size, anchor point (top-left placement)
+
+  function makePiece(opts){
+    var el = document.createElement('div');
+    el.className = 'piece';
+    el.style.left = opts.left;
+    el.style.top = opts.top;
+    el.style.width = opts.width;
+    el.style.setProperty('--fromX', opts.fromX || '0px');
+    el.style.setProperty('--fromY', opts.fromY || '60px');
+    el.style.setProperty('--fromR', (opts.fromR != null ? opts.fromR : 0) + 'deg');
+    el.style.setProperty('--toX', '0px');
+    el.style.setProperty('--toY', '0px');
+    el.style.setProperty('--toR', (opts.rot || 0) + 'deg');
+    el.style.zIndex = opts.z || 15;
+    el.innerHTML = '<div class="bob" style="animation-delay:' + (opts.bobDelay||0) + 's">' + opts.svg + '</div>';
+    return el;
+  }
+
+  // ----- SVG art for each collage element -----
+
+  var SVG_BATHWATER =
+    '<svg viewBox="0 0 140 200" width="100%"><g>' +
+      '<rect x="20" y="60" width="92" height="118" rx="6" fill="#0f3d3a"/>' +
+      '<rect x="22" y="62" width="88" height="60" fill="#2db4c4"/>' +
+      '<rect x="22" y="62" width="88" height="60" fill="#16a3b5" opacity="0.5"/>' +
+      '<rect x="14" y="28" width="104" height="38" rx="4" fill="#fff" stroke="#141414" stroke-width="2.5"/>' +
+      '<rect x="22" y="34" width="88" height="26" fill="none" stroke="#141414" stroke-width="1.6"/>' +
+      '<text x="66" y="46" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="11" fill="#141414">JACOB ELORDI\'S</text>' +
+      '<text x="66" y="58" text-anchor="middle" font-family="Georgia, serif" font-weight="700" font-size="11" fill="#141414">BATH WATER</text>' +
+      '<rect x="48" y="98" width="20" height="14" rx="3" fill="#141414"/>' +
+      '<circle cx="48" cy="105" r="5" fill="#0a0a0a"/>' +
+      '<rect x="62" y="100" width="6" height="10" fill="#0a0a0a"/>' +
+      '<ellipse cx="66" cy="172" rx="46" ry="8" fill="#08201e"/>' +
+    '</g></svg>';
+
+  var SVG_GLOVE =
+    '<svg viewBox="0 0 160 190" width="100%"><g fill="#F2A9C4" stroke="#d885a8" stroke-width="2">' +
+      '<path d="M60 190 L40 100 Q35 70 45 50 Q50 38 60 42 Q66 46 64 60 L70 95 L72 50 Q72 36 82 36 Q90 36 90 50 L90 95 L96 48 Q98 34 108 36 Q116 38 113 52 L106 95 L116 55 Q120 42 130 47 Q138 52 132 64 L118 105 Q124 130 116 160 Q108 188 90 190 Z"/>' +
+    '</g>' +
+    '<g fill="#a33a5e" opacity="0.85">' +
+      '<ellipse cx="63" cy="44" rx="5" ry="9" transform="rotate(-8 63 44)"/>' +
+      '<ellipse cx="82" cy="38" rx="5" ry="9"/>' +
+      '<ellipse cx="100" cy="40" rx="5" ry="9" transform="rotate(6 100 40)"/>' +
+      '<ellipse cx="118" cy="50" rx="5" ry="9" transform="rotate(14 118 50)"/>' +
+    '</g></svg>';
+
+  var SVG_DISCOBALL =
+    '<svg viewBox="0 0 160 160" width="100%"><g>' +
+      '<circle cx="80" cy="80" r="68" fill="#9a9a9a"/>' +
+      '<circle cx="80" cy="80" r="68" fill="url(#discoGrad)"/>' +
+      '<g stroke="#6f6f6f" stroke-width="1.3" opacity="0.7">' +
+        '<path d="M12 80 H148 M80 12 V148"/>' +
+        '<ellipse cx="80" cy="80" rx="68" ry="30" fill="none"/>' +
+        '<ellipse cx="80" cy="80" rx="68" ry="55" fill="none"/>' +
+        '<ellipse cx="80" cy="80" rx="30" ry="68" fill="none"/>' +
+        '<ellipse cx="80" cy="80" rx="55" ry="68" fill="none"/>' +
+      '</g>' +
+      '<defs><radialGradient id="discoGrad" cx="35%" cy="30%" r="70%">' +
+        '<stop offset="0%" stop-color="#ffffff" stop-opacity="0.55"/>' +
+        '<stop offset="40%" stop-color="#ffffff" stop-opacity="0.05"/>' +
+        '<stop offset="100%" stop-color="#000000" stop-opacity="0.18"/>' +
+      '</radialGradient></defs>' +
+      '<g fill="#ffffff"><path d="M122 36 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4 z"/>' +
+      '<path d="M138 56 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3 z"/></g>' +
+    '</g></svg>';
+
+  var SVG_ORANGE_DRINK =
+    '<svg viewBox="0 0 110 220" width="100%"><g>' +
+      '<path d="M22 60 L88 60 L78 195 Q78 205 65 205 L45 205 Q32 205 32 195 Z" fill="#e8902c" stroke="#141414" stroke-width="2.5"/>' +
+      '<path d="M22 60 L88 60 L85 90 L25 90 Z" fill="#f4b35a"/>' +
+      '<rect x="38" y="92" width="14" height="26" fill="#fce9d2" opacity="0.85"/>' +
+      '<rect x="60" y="120" width="13" height="24" fill="#fce9d2" opacity="0.85"/>' +
+      '<rect x="40" y="150" width="13" height="24" fill="#fce9d2" opacity="0.85"/>' +
+      '<line x1="20" y1="58" x2="90" y2="58" stroke="#141414" stroke-width="2.5"/>' +
+      '<path d="M30 58 Q10 30 6 8" fill="none" stroke="#e23b3b" stroke-width="6" stroke-linecap="round"/>' +
+      '<path d="M38 58 Q24 26 26 4" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>' +
+    '</g></svg>';
+
+  var SVG_MARTINI =
+    '<svg viewBox="0 0 150 190" width="100%"><g>' +
+      '<polygon points="20,20 130,20 75,100" fill="#bfe9e2" opacity="0.55" stroke="#141414" stroke-width="3"/>' +
+      '<line x1="75" y1="100" x2="75" y2="160" stroke="#141414" stroke-width="4"/>' +
+      '<line x1="40" y1="172" x2="110" y2="172" stroke="#141414" stroke-width="4" stroke-linecap="round"/>' +
+      '<line x1="75" y1="160" x2="75" y2="172" stroke="#141414" stroke-width="4"/>' +
+      '<circle cx="68" cy="55" r="11" fill="#2f7d3a"/>' +
+      '<circle cx="86" cy="48" r="10" fill="#3a8f47"/>' +
+      '<circle cx="78" cy="66" r="10" fill="#256b30"/>' +
+      '<line x1="86" y1="48" x2="125" y2="14" stroke="#141414" stroke-width="2.5"/>' +
+      '<circle cx="125" cy="14" r="3.4" fill="#141414"/>' +
+    '</g></svg>';
+
+  var SVG_VODKA =
+    '<svg viewBox="0 0 110 230" width="100%"><g>' +
+      '<rect x="40" y="6" width="16" height="22" fill="#1a1a1a"/>' +
+      '<path d="M38 28 L58 28 L66 60 L70 210 Q70 222 55 222 L41 222 Q26 222 26 210 L30 60 Z" fill="#cfcfcf" stroke="#141414" stroke-width="2.5"/>' +
+      '<rect x="22" y="110" width="52" height="72" fill="#141414"/>' +
+      '<g stroke="#fff" stroke-width="6" stroke-linecap="round">' +
+        '<path d="M40 124 L40 150 L34 150 L34 176"/>' +
+        '<path d="M58 124 L58 150 L64 150 L64 176"/>' +
+      '</g>' +
+      '<rect x="22" y="186" width="52" height="14" fill="#0a0a0a"/>' +
+    '</g></svg>';
+
+  var SVG_ELEPHANT =
+    '<svg viewBox="0 0 260 220" width="100%"><g>' +
+      '<path d="M150 40 Q200 20 235 55 Q255 78 240 100 Q225 118 235 138 Q245 158 225 168 Q205 176 195 158 Q175 175 150 178 Q105 182 80 150 Q55 165 35 178 Q20 188 25 200 Q30 210 50 205 Q40 190 55 178 Q75 165 95 150 Q60 145 50 110 Q42 80 70 58 Q100 32 150 40 Z" fill="#e24a4a" stroke="#141414" stroke-width="4"/>' +
+      '<path d="M150 40 Q200 20 235 55 Q255 78 240 100 Q225 118 235 138 Q245 158 225 168 Q205 176 195 158 Q183 168 168 172 Q175 130 165 95 Q158 65 150 40 Z" fill="#f08c8c"/>' +
+      '<circle cx="118" cy="68" r="9" fill="#141414"/>' +
+      '<path d="M30 175 Q24 192 26 200" stroke="#141414" stroke-width="10" fill="none" stroke-linecap="round"/>' +
+      '<g stroke="#c83a3a" stroke-width="2" opacity="0.6">' +
+        '<path d="M170 60 Q190 70 195 90"/><path d="M178 75 Q195 88 198 105"/>' +
+        '<path d="M183 92 Q198 102 200 118"/>' +
+      '</g>' +
+    '</g></svg>';
+
+  // ----- piece placements (responsive-ish, percentage based via transform translate at runtime) -----
+  // We'll position using left/top percentages of stage, sized in px (scaled by vw via clamp)
+
+  var pieces = [
+    { id:'bathwater', svg: SVG_BATHWATER, left:'1%', top:'24%', width:'min(30vw,140px)', fromX:'-60px', fromY:'40px', fromR:-25, rot:-7, z:16, bobDelay:0.2 },
+    { id:'glove', svg: SVG_GLOVE, left:'72%', top:'15%', width:'min(26vw,118px)', fromX:'70px', fromY:'-50px', fromR:30, rot:8, z:16, bobDelay:0.5 },
+    { id:'disco', svg: SVG_DISCOBALL, left:'70%', top:'36%', width:'min(26vw,128px)', fromX:'65px', fromY:'10px', fromR:18, rot:0, z:9, bobDelay:0.8 },
+    { id:'orange', svg: SVG_ORANGE_DRINK, left:'0%', top:'52%', width:'min(22vw,100px)', fromX:'-60px', fromY:'40px', fromR:-16, rot:-9, z:17, bobDelay:0.35 },
+    { id:'martini', svg: SVG_MARTINI, left:'74%', top:'52%', width:'min(26vw,120px)', fromX:'55px', fromY:'40px', fromR:20, rot:11, z:17, bobDelay:0.65 },
+    { id:'vodka', svg: SVG_VODKA, left:'2%', top:'76%', width:'min(20vw,96px)', fromX:'-50px', fromY:'60px', fromR:-20, rot:-6, z:18, bobDelay:0.15 },
+    { id:'elephant', svg: SVG_ELEPHANT, left:'52%', top:'78%', width:'min(38vw,190px)', fromX:'50px', fromY:'60px', fromR:14, rot:4, z:18, bobDelay:0.95 }
+  ];
+
+  var pieceEls = pieces.map(function(p, i){
+    var el = makePiece(p);
+    posterLayer.appendChild(el);
+    return { el: el, delay: i * 90 };
+  });
+
+  function burstAllPieces(){
+    pieceEls.forEach(function(p){
+      setTimeout(function(){
+        p.el.classList.add('burst');
+      }, 260 + p.delay);
+    });
+  }
+
+  /* ---------- Open sequence ---------- */
+
+  function openEnvelope(){
+    if(opened) return;
+    opened = true;
+
+    envelopeWrap.classList.add('opening');
+
+    setTimeout(function(){
+      introLayer.classList.add('fade-out');
+    }, 650);
+
+    setTimeout(function(){
+      introLayer.style.display = 'none';
+    }, 1300);
+
+    fadeInCards();
+    burstAllPieces();
+
+    setTimeout(function(){
+      envelopeBottom.classList.add('show');
+    }, 200);
+
+    setTimeout(function(){
+      registerBtn.classList.add('show');
+    }, 1100);
+
+    setTimeout(function(){
+      footerNote.classList.add('show');
+    }, 1300);
+  }
+
+  envelopeWrap.addEventListener('click', openEnvelope);
+  envelopeWrap.addEventListener('touchend', function(e){ e.preventDefault(); openEnvelope(); }, {passive:false});
+
+  registerBtn.addEventListener('click', function(){
+    // Phase 2 will define destination/behavior.
+    registerBtn.textContent = '';
+    var dot = document.createElement('span');
+    dot.className = 'dim-dot';
+    registerBtn.appendChild(dot);
+    registerBtn.appendChild(document.createTextNode('COMING SOON'));
+  });
+
+})();
+</script>
+
+</body>
+</html>
